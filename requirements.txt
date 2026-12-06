@@ -1,0 +1,6 @@
+requests>=2.32.0,<3
+python-dotenv==1.2.4
+torch==2.6.0
+sentence-transformers==6.3.0
+qdrant-client==1.20.0
+psycopg[binary]==3.3.9
