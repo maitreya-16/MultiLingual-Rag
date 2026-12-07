@@ -236,7 +236,8 @@ def main():
         if name == "search":
             p.add_argument("--query", required=True)
             p.add_argument("--k", type=int, default=5)
-            p.add_argument("--by-scheme", action="store_true", help="one result per scheme (not per parent/section)")
+            p.add_argument("--parents", action="store_true", help="show parent sections instead of child chunks")
+            p.add_argument("--by-scheme", action="store_true", help="with --parents: one result per scheme")
         if name == "validate":
             p.add_argument("--queries")
             p.add_argument("--compare", action="store_true", help="compare tokenizer / k1 / b variants")
@@ -253,12 +254,19 @@ def main():
     elif a.cmd == "search":
         for l in langs:
             ix = load_index(a.out, l)
-            parents = load_parents(a.data, l)
             print(f"\n[{l}] query: {a.query}")
-            for rank, (c, sc) in enumerate(ix.search_parents(a.query, a.k, by_scheme=a.by_scheme), 1):
-                url = parents.get(c["parent_id"], {}).get("source_url", "")
-                print(f"{rank}. {sc:7.2f}  {c['scheme_name'][:70]}  [{c['state']}]  best chunk: {c['chunk_id']}")
-                print(f"     parent_id: {c['parent_id']}  |  {url}")
+            if a.parents:                                    # parent-level view (needs the parents data)
+                parents = load_parents(a.data, l)
+                for rank, (c, sc) in enumerate(ix.search_parents(a.query, a.k, by_scheme=a.by_scheme), 1):
+                    url = parents.get(c["parent_id"], {}).get("source_url", "")
+                    print(f"{rank}. {sc:7.2f}  {c['scheme_name'][:70]}  [{c['state']}]  best chunk: {c['chunk_id']}")
+                    print(f"     parent_id: {c['parent_id']}  |  {url}")
+            else:                                            # default: child chunks, as retrieved by BM25
+                for rank, (c, sc) in enumerate(ix.search_chunks(a.query, a.k), 1):
+                    snippet = " ".join(c["body"].split())[:100]
+                    print(f"{rank}. {sc:7.2f}  child_id: {c['chunk_id']}")
+                    print(f"     {c['scheme_name'][:60]}  [{c['state']}]  section: {c['section']}")
+                    print(f"     {snippet}...")
 
     elif a.cmd == "validate":
         for l in langs:
